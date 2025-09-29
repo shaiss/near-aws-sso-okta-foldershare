@@ -308,6 +308,9 @@ const s3Operations = {
                     <button class="btn btn-sm btn-outline-secondary" onclick="s3Operations.renameFile('${fileName}')">
                         <i class="bi bi-pencil"></i> Rename
                     </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="s3Operations.deleteFile('${fileName}')">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
                 </div>
             </div>
         `;
@@ -392,6 +395,33 @@ const s3Operations = {
         });
         
         modal.show();
+    },
+
+    async deleteFile(key) {
+        const fileName = key.split('/').pop(); // Get just the filename part
+
+        if (!confirm(`Are you sure you want to delete "${fileName}"? This action cannot be undone.`)) {
+            return;
+        }
+
+        showLoading(true);
+
+        try {
+            await this.s3.deleteObject({
+                Key: key
+            }).promise();
+
+            // Refresh the file list
+            this.listFiles();
+
+            // Show success message (optional)
+            console.log(`Successfully deleted ${fileName}`);
+        } catch (error) {
+            console.error('Delete error:', error);
+            alert(`Failed to delete ${fileName}: ${error.message}`);
+        } finally {
+            showLoading(false);
+        }
     }
 };
 

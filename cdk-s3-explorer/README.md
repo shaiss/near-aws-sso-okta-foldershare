@@ -6,7 +6,7 @@ This AWS CDK application deploys a secure S3 file explorer with native AWS Cogni
 
 The application is **production-ready** with all features working correctly:
 - ✅ **Authentication**: Cognito hosted UI with secure OAuth flows
-- ✅ **File Operations**: Upload, download, list, and delete files
+- ✅ **File Operations**: Upload, download, list, rename, and delete files
 - ✅ **CORS Support**: Proper cross-origin configuration for web access
 - ✅ **HTTPS Security**: CloudFront CDN with SSL/TLS encryption
 - ✅ **Audit Logging**: Complete CloudTrail integration
@@ -42,7 +42,8 @@ Secure, scalable architecture with AWS best practices implemented.
 - **Upload**: Drag-and-drop or select files to upload
 - **Download**: Direct download links for stored files
 - **List**: Browse and organize files in S3
-- **Delete**: Remove files with proper permissions
+- **Rename**: Rename files using copy and delete operations
+- **Delete**: Remove files with proper permissions and confirmation dialog
 
 #### 🔑 Authentication
 - **Cognito Hosted UI**: Professional login experience
@@ -223,7 +224,7 @@ This project successfully migrated from Okta to AWS Cognito and is now **fully o
 | Feature | Status | Details |
 |---------|--------|---------|
 | **Authentication** | ✅ Complete | Cognito hosted UI with OAuth flows |
-| **File Operations** | ✅ Complete | Upload, download, list, delete |
+| **File Operations** | ✅ Complete | Upload, download, list, rename, delete |
 | **Security** | ✅ Complete | HTTPS, CORS, OAI, audit logging |
 | **Performance** | ✅ Complete | CloudFront CDN, optimized caching |
 | **Monitoring** | ✅ Complete | CloudTrail, CloudWatch integration |
