@@ -5,6 +5,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as cloudfront_origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
+import * as custom_resources from 'aws-cdk-lib/custom-resources';
+import * as path from 'path';
+import * as fs from 'fs';
 import * as cloudtrail from 'aws-cdk-lib/aws-cloudtrail';
 import { Construct } from 'constructs';
 
@@ -25,28 +28,14 @@ export class S3ExplorerStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
       lifecycleRules: [{
         noncurrentVersionExpiration: cdk.Duration.days(30)
-      }],
-      cors: [{
-        allowedMethods: [
-          s3.HttpMethods.GET,
-          s3.HttpMethods.PUT,
-          s3.HttpMethods.POST,
-          s3.HttpMethods.DELETE,
-          s3.HttpMethods.HEAD
-        ],
-        allowedOrigins: ['https://example.com'], // Will be updated in deployment script
-        allowedHeaders: ['*'],
-        exposedHeaders: ['ETag', 'x-amz-version-id'],
-        maxAge: 3000
       }]
     });
 
     // S3 bucket for hosting the web application with public read access
     const webBucket = new s3.Bucket(this, 'WebBucket', {
       bucketName: `s3-explorer-web-${this.account}-${this.region}`,
-      websiteIndexDocument: 'index.html',
-      websiteErrorDocument: 'error.html',
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true
     });
@@ -71,39 +60,67 @@ export class S3ExplorerStack extends cdk.Stack {
     });
 
     // Create Origin Access Control for CloudFront to access private S3 data bucket
-    const oac = new cloudfront.CfnOriginAccessControl(this, 'DataBucketOAC', {
+    const webBucketOac = new cloudfront.CfnOriginAccessControl(this, 'WebBucketOAC', {
+      originAccessControlConfig: {
+        name: 's3-explorer-web-oac',
+        originAccessControlOriginType: 's3',
+        signingBehavior: 'always',
+        signingProtocol: 'sigv4',
+        description: 'Origin Access Control for S3 Explorer web bucket'
+      }
+    });
+
+    const dataBucketOac = new cloudfront.CfnOriginAccessControl(this, 'DataBucketOAC', {
       originAccessControlConfig: {
         name: 's3-explorer-data-oac',
         originAccessControlOriginType: 's3',
         signingBehavior: 'always',
         signingProtocol: 'sigv4',
-        description: 'Origin Access Control for S3 Explorer data bucket'
+        description: 'Origin Access Control for S3 Explorer S3 origins'
       }
     });
 
     // CloudFront distribution for HTTPS support with dual origins
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
+      defaultRootObject: 'index.html',
       defaultBehavior: {
-        origin: new cloudfront_origins.S3StaticWebsiteOrigin(webBucket),
+        origin: cloudfront_origins.S3BucketOrigin.withOriginAccessControl(webBucket, {
+          originAccessControl: cloudfront.S3OriginAccessControl.fromOriginAccessControlId(this, 'WebBucketOACRef', webBucketOac.getAtt('Id').toString())
+        }),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED
+      },
+      additionalBehaviors: {
+        'files/*': {
+          origin: cloudfront_origins.S3BucketOrigin.withOriginAccessControl(dataBucket, {
+            originAccessControl: cloudfront.S3OriginAccessControl.fromOriginAccessControlId(this, 'DataBucketFilesOACRef', dataBucketOac.getAtt('Id').toString())
+          }),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED
+        }
       },
       errorResponses: [{
         httpStatus: 404,
         responseHttpStatus: 200,
         responsePagePath: '/index.html'
-      }],
-      // Add additional behaviors for data files served from S3 data bucket
-      additionalBehaviors: {
-        'files/*': {
-          origin: cloudfront_origins.S3BucketOrigin.withOriginAccessControl(dataBucket, {
-            originAccessControl: cloudfront.S3OriginAccessControl.fromOriginAccessControlId(this, 'DataBucketOACRef', oac.getAtt('Id').toString())
-          }),
-          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED
+      }, {
+        httpStatus: 403,
+        responseHttpStatus: 200,
+        responsePagePath: '/index.html'
+      }]
+    });
+
+    webBucket.addToResourcePolicy(new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
+      actions: ['s3:GetObject'],
+      resources: [`${webBucket.bucketArn}/*`],
+      conditions: {
+        StringEquals: {
+          'AWS:SourceArn': `arn:aws:cloudfront::${this.account}:distribution/${distribution.distributionId}`
         }
       }
-    });
+    }));
 
     // Cognito User Pool with proper hosted UI configuration
     const userPool = new cognito.UserPool(this, 'UserPool', {
@@ -215,70 +232,65 @@ export class S3ExplorerStack extends cdk.Stack {
       }
     });
 
-    // Deploy placeholder web app
-    const setupHtmlContent = `<!DOCTYPE html>
-<html>
-<head>
-    <title>S3 Explorer - Setup Required</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; }
-        .container { max-width: 800px; margin: auto; }
-        code { background: #f4f4f4; padding: 2px 5px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>S3 Explorer - Setup Required</h1>
-        <p>The infrastructure has been deployed successfully. Now you need to:</p>
-        <ol>
-            <li>Create users in the Cognito User Pool (see next steps)</li>
-            <li>Deploy the S3 Explorer application</li>
-        </ol>
-        <h2>Configuration:</h2>
-        <pre>
-{
-  "region": "${this.region}",
-  "userPoolId": "${userPool.userPoolId}",
-  "userPoolClientId": "${userPoolClient.userPoolClientId}",
-  "identityPoolId": "${identityPool.ref}",
-  "dataBucketName": "${dataBucket.bucketName}",
-  "cognitoDomain": "https://${cognitoDomain.domainName}.auth.${this.region}.amazoncognito.com"
-}
-        </pre>
-        <h2>User Management:</h2>
-        <p>Users can be managed directly in the Cognito User Pool:</p>
-        <ul>
-            <li>Go to AWS Console → Cognito → User pools → s3-explorer-users</li>
-            <li>Create users with email addresses and set temporary passwords</li>
-            <li>Users will receive an email to set their password on first login</li>
-        </ul>
-        <h2>Access URLs:</h2>
-        <ul>
-            <li><strong>Application (HTTPS):</strong> <code>https://${distribution.distributionDomainName}</code></li>
-            <li><strong>Application (HTTP):</strong> <code>http://s3-explorer-web-${this.account}-${this.region}.s3-website-${this.region}.amazonaws.com</code></li>
-            <li><strong>Cognito Login:</strong> <code>https://${cognitoDomain.domainName}.auth.${this.region}.amazoncognito.com/login</code></li>
-        </ul>
-    </div>
-</body>
-</html>`;
+    const webAppPath = path.resolve(__dirname, '../web-app/public');
+    if (!fs.existsSync(webAppPath)) {
+      throw new Error(`Web app assets not found at ${webAppPath}. Please run the web build before deployment.`);
+    }
+
+    const frontendConfig = {
+      region: this.region,
+      userPoolId: userPool.userPoolId,
+      userPoolClientId: userPoolClient.userPoolClientId,
+      identityPoolId: identityPool.ref,
+      dataBucketName: dataBucket.bucketName,
+      cognitoDomain: `https://${cognitoDomain.domainName}.auth.${this.region}.amazoncognito.com`,
+      cloudfrontDomainName: distribution.distributionDomainName
+    };
+
+    const deploymentSources: s3deploy.ISource[] = [
+      s3deploy.Source.asset(webAppPath),
+      s3deploy.Source.jsonData('config.json', frontendConfig)
+    ];
 
     new s3deploy.BucketDeployment(this, 'DeployWebsite', {
-      sources: [s3deploy.Source.data('index.html', setupHtmlContent)],
+      sources: deploymentSources,
       destinationBucket: webBucket,
       distribution,
-      distributionPaths: ['/*']
+      distributionPaths: ['/*'],
+      retainOnDelete: false,
+      memoryLimit: 512
+    });
+
+    new custom_resources.AwsCustomResource(this, 'DataBucketCorsUpdate', {
+      onUpdate: {
+        service: 'S3',
+        action: 'putBucketCors',
+        parameters: {
+          Bucket: dataBucket.bucketName,
+          CORSConfiguration: {
+            CORSRules: [{
+              AllowedMethods: ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'],
+              AllowedOrigins: [`https://${distribution.distributionDomainName}`],
+              AllowedHeaders: ['*'],
+              ExposeHeaders: ['ETag', 'x-amz-version-id'],
+              MaxAgeSeconds: 3000
+            }]
+          }
+        },
+        physicalResourceId: custom_resources.PhysicalResourceId.of(`DataBucketCors-${this.stackName}`)
+      },
+      policy: custom_resources.AwsCustomResourcePolicy.fromStatements([
+        new iam.PolicyStatement({
+          actions: ['s3:PutBucketCors'],
+          resources: [dataBucket.bucketArn]
+        })
+      ])
     });
 
     // CloudFront URL output
     new cdk.CfnOutput(this, 'CloudFrontURL', {
       value: `https://${distribution.distributionDomainName}`,
       description: 'CloudFront distribution URL with HTTPS support'
-    });
-
-    // S3 Website URL output
-    new cdk.CfnOutput(this, 'S3WebsiteURL', {
-      value: `http://s3-explorer-web-${this.account}-${this.region}.s3-website-${this.region}.amazonaws.com`,
-      description: 'S3 Website URL for direct access'
     });
 
     new cdk.CfnOutput(this, 'UserPoolId', {

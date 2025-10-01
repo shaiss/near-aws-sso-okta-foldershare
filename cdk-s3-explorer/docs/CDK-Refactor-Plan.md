@@ -36,7 +36,7 @@
 - Configure S3 bucket CORS rules directly in CDK using environment-specific allowed origins.
 
 ### 4. Remove Shell Script
-- Delete `deploy-web-app.sh` once CDK handles asset deployment and configuration.
+- Remove `deploy-web-app.sh` once CDK handles asset deployment and configuration.
 - Document deployment workflow: `npm run build:web && cdk deploy` (or integrate build in CDK synth).
 
 ### 5. Optional Enhancements

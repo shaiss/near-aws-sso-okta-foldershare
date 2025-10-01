@@ -1,16 +1,113 @@
-// Configuration - will be replaced during deployment
-const config = {
+// Configuration is provided by config.json during deployment. Defaults support local testing.
+const defaultConfig = {
     region: 'us-east-1',
-    userPoolId: 'YOUR_USER_POOL_ID',
-    userPoolClientId: 'YOUR_USER_POOL_CLIENT_ID',
-    identityPoolId: 'YOUR_IDENTITY_POOL_ID',
-    dataBucketName: 'YOUR_DATA_BUCKET_NAME',
-    cognitoDomain: 'YOUR_COGNITO_DOMAIN',
-    cloudfrontDomainName: 'YOUR_CLOUDFRONT_DOMAIN_NAME'
+    userPoolId: '',
+    userPoolClientId: '',
+    identityPoolId: '',
+    dataBucketName: '',
+    cognitoDomain: '',
+    cloudfrontDomainName: ''
 };
 
-// Initialize AWS SDK
-AWS.config.region = config.region;
+let config = { ...defaultConfig };
+let isConfigReady = false;
+
+const REQUIRED_CONFIG_KEYS = [
+    'region',
+    'userPoolId',
+    'userPoolClientId',
+    'identityPoolId',
+    'dataBucketName',
+    'cognitoDomain',
+    'cloudfrontDomainName'
+];
+
+function evaluateConfigReadiness(candidateConfig) {
+    return REQUIRED_CONFIG_KEYS.every((key) => {
+        const value = candidateConfig?.[key];
+        return typeof value === 'string' && value.trim().length > 0;
+    });
+}
+
+async function loadAppConfig() {
+    const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const candidateUrls = isLocalhost ? ['/config.local.json', '/config.json'] : ['/config.json'];
+
+    for (const url of candidateUrls) {
+        try {
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) {
+                continue;
+            }
+
+            const loadedConfig = await response.json();
+            const mergedConfig = { ...defaultConfig, ...loadedConfig };
+
+            if (evaluateConfigReadiness(mergedConfig)) {
+                console.info(`Loaded application configuration from ${url}`);
+                return { mergedConfig, ready: true };
+            }
+
+            console.warn(`Configuration from ${url} is missing required fields.`);
+            return { mergedConfig, ready: false };
+        } catch (error) {
+            console.warn(`Unable to load configuration from ${url}:`, error);
+        }
+    }
+
+    return { mergedConfig: { ...defaultConfig }, ready: false };
+}
+
+function showConfigurationWarning(message) {
+    const loginCard = document.querySelector('#loginSection .card-body');
+    const loginButton = document.getElementById('loginButton');
+
+    if (loginButton) {
+        loginButton.disabled = true;
+    }
+
+    if (!loginCard) {
+        alert(message);
+        return;
+    }
+
+    let warningBanner = document.getElementById('configWarning');
+
+    if (!warningBanner) {
+        warningBanner = document.createElement('div');
+        warningBanner.id = 'configWarning';
+        warningBanner.className = 'alert alert-warning mt-3';
+        loginCard.appendChild(warningBanner);
+    }
+
+    warningBanner.textContent = message;
+}
+
+function ensureConfigurationReady(actionDescription) {
+    if (isConfigReady) {
+        return true;
+    }
+
+    const message = actionDescription
+        ? `Application configuration is missing. Unable to ${actionDescription} until config.json is deployed.`
+        : 'Application configuration is missing. Please deploy config.json via CDK.';
+
+    showConfigurationWarning(message);
+    return false;
+}
+
+function validateConfigBeforeAction(actionDescription) {
+    if (isConfigReady) {
+        return true;
+    }
+
+    if (evaluateConfigReadiness(config)) {
+        isConfigReady = true;
+        return true;
+    }
+
+    return ensureConfigurationReady(actionDescription);
+}
 
 // Auth module
 const auth = {
@@ -20,7 +117,14 @@ const auth = {
         // Check for authorization code in URL (OAuth callback)
         const urlParams = new URLSearchParams(window.location.search);
         const code = urlParams.get('code');
-        
+
+        if (!validateConfigBeforeAction('initialize authentication')) {
+            if (code) {
+                console.warn('Dropping OAuth callback due to incomplete configuration.');
+            }
+            return;
+        }
+
         if (code) {
             this.handleAuthCallback(code);
         } else {
@@ -110,6 +214,10 @@ const auth = {
     },
     
     signIn() {
+        if (!validateConfigBeforeAction('sign in')) {
+            return;
+        }
+
         const authEndpoint = `${config.cognitoDomain}/oauth2/authorize`;
         const params = new URLSearchParams({
             response_type: 'code',
@@ -126,6 +234,11 @@ const auth = {
         sessionStorage.clear();
         this.currentUser = null;
         
+        if (!validateConfigBeforeAction('sign out')) {
+            showConfigurationWarning('Unable to log out because the application configuration is missing. Please reload the page after deployment.');
+            return;
+        }
+
         // Redirect to Cognito logout
         const logoutEndpoint = `${config.cognitoDomain}/logout`;
         const params = new URLSearchParams({
@@ -151,6 +264,10 @@ const auth = {
     async configureAWSCredentials() {
         const idToken = sessionStorage.getItem('idToken');
         
+        if (!validateConfigBeforeAction('configure AWS credentials')) {
+            throw new Error('Application configuration is missing. Credentials cannot be configured.');
+        }
+
         AWS.config.credentials = new AWS.CognitoIdentityCredentials({
             IdentityPoolId: config.identityPoolId,
             Logins: {
@@ -174,6 +291,10 @@ const s3Operations = {
     searchQuery: '',
     
     init() {
+        if (!validateConfigBeforeAction('initialize S3 operations')) {
+            throw new Error('S3 configuration missing. Cannot initialize operations.');
+        }
+
         this.s3 = new AWS.S3({
             apiVersion: '2006-03-01',
             params: { Bucket: config.dataBucketName }
@@ -910,11 +1031,19 @@ function showLoading(show) {
 
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
-    // Login button
-    document.getElementById('loginButton').addEventListener('click', () => {
-        auth.signIn();
-    });
-    
-    // Initialize auth
-    auth.init();
+    (async () => {
+        const { mergedConfig, ready } = await loadAppConfig();
+        config = mergedConfig;
+        isConfigReady = ready;
+
+        if (config?.region) {
+            AWS.config.region = config.region;
+        }
+
+        document.getElementById('loginButton').addEventListener('click', () => {
+            auth.signIn();
+        });
+
+        auth.init();
+    })();
 });

@@ -63,22 +63,19 @@ Secure, scalable architecture with AWS best practices implemented.
 - Node.js and npm installed
 - AWS CDK installed (`npm install -g aws-cdk`)
 
-### Deploy Infrastructure
+### Deploy Infrastructure and Web Application
 ```bash
 # Install dependencies
 npm install
 
+# Build the web application (optional if static assets already prepared)
+npm run build:web
+
 # Bootstrap CDK (if not already done)
 cdk bootstrap
 
-# Deploy the stack
+# Deploy the full stack including frontend assets
 cdk deploy S3ExplorerStack --profile sso-profile
-```
-
-### Deploy Web Application
-```bash
-# Deploy the web application with configuration
-./deploy-web-app.sh S3ExplorerStack sso-profile
 ```
 
 ## 🌐 Live Application URLs
@@ -116,7 +113,7 @@ The user pool enforces the following password policies:
 
 ## ⚙️ Configuration
 
-The application is automatically configured during deployment with these values:
+The application reads runtime configuration from `config.json` generated during `cdk deploy`. Example values:
 
 ```json
 {
@@ -125,7 +122,8 @@ The application is automatically configured during deployment with these values:
   "userPoolClientId": "USER_POOL_CLIENT_ID_REDACTED",
   "identityPoolId": "IDENTITY_POOL_ID_REDACTED",
   "dataBucketName": "s3-explorer-data-ACCOUNT_ID_REDACTED-us-east-1",
-  "cognitoDomain": "https://s3-explorer-ACCOUNT_ID_REDACTED.auth.us-east-1.amazoncognito.com"
+  "cognitoDomain": "https://s3-explorer-ACCOUNT_ID_REDACTED.auth.us-east-1.amazoncognito.com",
+  "cloudfrontDomainName": "CLOUDFRONT_DOMAIN_REDACTED.cloudfront.net"
 }
 ```
 
@@ -206,8 +204,8 @@ Migration from Okta to Cognito has been successfully completed:
 ## Development
 
 ### Local Development
-1. Deploy the infrastructure to get configuration values
-2. Update `web-app/public/app.js` with the deployed configuration
+1. Deploy the infrastructure or obtain configuration values
+2. Create `web-app/public/config.local.json` with required fields for local testing
 3. Serve the web application locally for testing
 
 ### Customization
@@ -262,4 +260,4 @@ The application is production-ready and can be used by the entire team:
 For future enhancements or modifications:
 - Modify CDK stack in `lib/s3-explorer-stack.ts`
 - Update web application in `web-app/` directory
-- Deploy changes using `./deploy-web-app.sh`
+- Deploy changes using `cdk deploy`

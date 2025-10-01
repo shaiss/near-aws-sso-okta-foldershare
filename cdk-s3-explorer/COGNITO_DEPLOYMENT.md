@@ -4,8 +4,10 @@ This guide provides detailed instructions for deploying and managing the S3 Expl
 
 ## Quick Start
 
-### 1. Deploy Infrastructure
+### 1. Deploy Infrastructure and Web App
 ```bash
+npm install
+npm run build:web
 cdk deploy S3ExplorerStack
 ```
 
@@ -16,10 +18,10 @@ cdk deploy S3ExplorerStack
 4. Enter email address and temporary password
 5. User will receive email to set password
 
-### 3. Deploy Web Application
-```bash
-./deploy-web-app.sh S3ExplorerStack
-```
+### 3. Configuration Updates
+- The CDK deployment publishes `config.json` to the web bucket with stack outputs.
+- Frontend reads configuration at runtime; no manual edits required.
+
 
 ## Detailed User Management
 
