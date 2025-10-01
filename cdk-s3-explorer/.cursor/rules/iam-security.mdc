@@ -1,0 +1,56 @@
+---
+globs: *.ts,*.js
+description: IAM security best practices and patterns
+---
+
+# IAM Security Best Practices
+
+## Policy Design Principles
+- **Least Privilege**: Grant minimum required permissions
+- **Resource-Specific**: Use ARNs instead of wildcards when possible
+- **Condition-Based**: Implement conditions for additional security
+- **Regular Review**: Audit and rotate policies regularly
+
+## Role Configuration
+- Use service-linked roles when available
+- Implement proper trust relationships
+- Use external IDs for cross-account access
+- Enable MFA for sensitive operations
+
+## Policy Patterns
+```typescript
+// Good: Specific resource permissions
+const policy = new iam.PolicyStatement({
+  effect: iam.Effect.ALLOW,
+  actions: ['s3:GetObject', 's3:PutObject'],
+  resources: [`${bucket.bucketArn}/files/*`],
+  conditions: {
+    'StringEquals': {
+      's3:x-amz-server-side-encryption': 'AES256'
+    }
+  }
+});
+
+// Good: Cognito identity pool role
+const authenticatedRole = new iam.Role(this, 'AuthenticatedRole', {
+  assumedBy: new iam.FederatedPrincipal(
+    'cognito-identity.amazonaws.com',
+    {
+      'StringEquals': {
+        'cognito-identity.amazonaws.com:aud': identityPool.ref
+      },
+      'ForAnyValue:StringLike': {
+        'cognito-identity.amazonaws.com:amr': 'authenticated'
+      }
+    },
+    'sts:AssumeRoleWithWebIdentity'
+  )
+});
+```
+
+## Security Considerations
+- Never use wildcard permissions in production
+- Implement proper session policies
+- Use IAM Access Analyzer for policy validation
+- Enable CloudTrail for IAM API monitoring
+- Implement proper key rotation policies

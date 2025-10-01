@@ -1,0 +1,58 @@
+---
+globs: *.ts,*.js
+description: CloudFront CDN optimization and security patterns
+---
+
+# CloudFront Optimization Patterns
+
+## Distribution Configuration
+- Use HTTPS-only with redirect policies
+- Implement proper caching strategies
+- Use Origin Access Control (OAC) for S3 security
+- Configure proper error pages
+
+## Security Features
+- Enable AWS WAF when needed
+- Use signed URLs for sensitive content
+- Implement proper CORS policies
+- Use CloudFront functions for edge computing
+
+## Performance Optimization
+- Use appropriate cache policies
+- Implement compression
+- Use HTTP/2 and HTTP/3
+- Optimize for Core Web Vitals
+
+## Code Patterns
+```typescript
+// Good: Secure CloudFront distribution
+const distribution = new cloudfront.Distribution(this, 'Distribution', {
+  defaultBehavior: {
+    origin: new cloudfront_origins.S3StaticWebsiteOrigin(webBucket),
+    viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+    cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED
+  },
+  errorResponses: [{
+    httpStatus: 404,
+    responseHttpStatus: 200,
+    responsePagePath: '/index.html'
+  }],
+  additionalBehaviors: {
+    'files/*': {
+      origin: cloudfront_origins.S3BucketOrigin.withOriginAccessControl(
+        dataBucket, 
+        { originAccessControl: oac }
+      ),
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED
+    }
+  }
+});
+```
+
+## Best Practices
+- Use CloudFront for global content delivery
+- Implement proper invalidation strategies
+- Monitor CloudFront metrics
+- Use CloudFront for API acceleration
+- Implement proper logging and monitoring

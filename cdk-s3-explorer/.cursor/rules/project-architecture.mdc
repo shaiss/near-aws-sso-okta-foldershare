@@ -1,0 +1,58 @@
+---
+alwaysApply: true
+description: Project-specific S3 Explorer architecture guidance
+---
+
+# S3 Explorer Project Architecture
+
+## Project Overview
+This is a production-ready S3 Explorer application with native AWS Cognito authentication, built using AWS CDK.
+
+## Architecture Components
+- **Frontend**: Static web app served via CloudFront
+- **Authentication**: AWS Cognito User Pool + Identity Pool
+- **Storage**: S3 buckets with encryption and versioning
+- **CDN**: CloudFront with Origin Access Control
+- **Monitoring**: CloudTrail for audit logging
+
+## Key Files
+- **Infrastructure**: [lib/s3-explorer-stack.ts](mdc:lib/s3-explorer-stack.ts)
+- **Entry Point**: [bin/s3-explorer.ts](mdc:bin/s3-explorer.ts)
+- **Web App**: [web-app/public/app.js](mdc:web-app/public/app.js)
+- **Deployment**: [deploy-web-app.sh](mdc:deploy-web-app.sh)
+
+## Security Features
+- ✅ HTTPS-only with CloudFront
+- ✅ S3 encryption at rest (AES256)
+- ✅ Origin Access Control for S3
+- ✅ Cognito hosted UI with OAuth
+- ✅ CloudTrail audit logging
+- ✅ CORS configuration for web access
+
+## Deployment Status
+- **Environment**: Production-ready
+- **Authentication**: Cognito native (migrated from Okta)
+- **Features**: Upload, download, list, rename, delete files
+- **Security**: Enterprise-grade protection
+
+## Best Practices Applied
+1. **Least Privilege**: IAM roles with minimal required permissions
+2. **Encryption**: All data encrypted at rest and in transit
+3. **Monitoring**: Complete audit trail via CloudTrail
+4. **Scalability**: CloudFront CDN for global access
+5. **Compliance**: Proper logging and access controls
+
+## MCP Server Integration
+Always use AWS MCP servers for:
+- AWS documentation lookup
+- CDK optimization guidance
+- Security best practices
+- Architecture diagram generation
+- AWS CLI operations
+
+## Development Guidelines
+- Follow CDK best practices for infrastructure
+- Implement proper error handling in web app
+- Use AWS SDK v3 patterns
+- Maintain security-first approach
+- Test all authentication flows

@@ -1,0 +1,51 @@
+---
+globs: *.ts,*.js
+description: Monitoring, logging, and compliance patterns
+---
+
+# Monitoring and Compliance
+
+## CloudTrail Integration
+- Enable CloudTrail for all API calls
+- Configure S3 data events for sensitive buckets
+- Use CloudWatch Logs for centralized logging
+- Implement proper log retention policies
+
+## Monitoring Patterns
+```typescript
+// Good: Comprehensive CloudTrail configuration
+const trail = new cloudtrail.Trail(this, 'AuditTrail', {
+  trailName: 'my-app-audit-trail',
+  sendToCloudWatchLogs: true,
+  includeGlobalServiceEvents: false,
+  isMultiRegionTrail: false
+});
+
+// Add S3 data events for sensitive operations
+trail.addS3EventSelector([{
+  bucket: dataBucket,
+  objectPrefix: '',
+}], {
+  readWriteType: cloudtrail.ReadWriteType.ALL,
+  includeManagementEvents: false
+});
+```
+
+## Compliance Features
+- Implement proper audit trails
+- Use CloudWatch for monitoring
+- Enable AWS Config for compliance
+- Implement proper backup strategies
+
+## Security Monitoring
+- Monitor authentication events
+- Track S3 access patterns
+- Use CloudWatch alarms for anomalies
+- Implement proper alerting
+
+## Best Practices
+- Use CloudWatch for centralized monitoring
+- Implement proper log aggregation
+- Use AWS Config for compliance checking
+- Monitor costs and usage patterns
+- Implement proper incident response procedures

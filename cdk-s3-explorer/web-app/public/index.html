@@ -28,10 +28,14 @@
             display: flex;
             align-items: center;
             padding: 10px;
-            border-bottom: 1px solid #eee;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            background: #ffffff;
+            transition: box-shadow 0.2s ease;
         }
         .file-item:hover {
-            background-color: #f8f9fa;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
         }
         .file-icon {
             font-size: 1.5rem;
@@ -53,6 +57,69 @@
             justify-content: center;
             align-items: center;
             z-index: 9999;
+        }
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: stretch;
+        }
+        .action-buttons .btn {
+            min-width: 120px;
+            flex: 1 1 auto;
+            font-weight: 500;
+        }
+        .action-buttons .btn i {
+            margin-right: 4px;
+        }
+        .btn-outline-secondary {
+            color: #334155;
+            border-color: #cbd5f5;
+        }
+        .btn-outline-secondary:hover,
+        .btn-outline-secondary:focus {
+            background-color: #e0e7ff;
+            color: #1e293b;
+            border-color: #cbd5f5;
+        }
+        .btn-outline-warning {
+            color: #a16207;
+            border-color: #fbbf24;
+        }
+        .btn-outline-warning:hover,
+        .btn-outline-warning:focus {
+            background-color: #fbbf24;
+            color: #1f2937;
+        }
+        .btn-outline-success {
+            color: #166534;
+            border-color: #4ade80;
+        }
+        .btn-outline-success:hover,
+        .btn-outline-success:focus {
+            background-color: #4ade80;
+            color: #064e3b;
+        }
+        .btn-outline-info {
+            color: #075985;
+            border-color: #38bdf8;
+        }
+        .btn-outline-info:hover,
+        .btn-outline-info:focus {
+            background-color: #38bdf8;
+            color: #0f172a;
+        }
+        .card-header {
+            background: #f8fafc;
+        }
+        .file-name {
+            color: #0f172a;
+        }
+        .file-meta {
+            color: #6b7280;
+        }
+        body {
+            background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
         }
     </style>
 </head>
@@ -111,6 +178,18 @@
                         <p class="text-muted small">Maximum file size: 100MB</p>
                         <input type="file" id="fileInput" multiple style="display: none;">
                     </div>
+                    <div class="d-flex align-items-start justify-content-between mt-3 flex-wrap gap-3">
+                        <div>
+                            <span class="fw-semibold">Default visibility</span>
+                            <div id="uploadVisibilityStatus" class="text-muted small">
+                                Private — uploads stay in the private folder unless you share them later.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="publicUploadToggle">
+                            <label class="form-check-label" for="publicUploadToggle">Public</label>
+                        </div>
+                    </div>
                     <div id="uploadProgress" class="mt-3" style="display: none;">
                         <div class="progress">
                             <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%"></div>
@@ -122,11 +201,34 @@
 
             <!-- File List Section -->
             <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="bi bi-folder2-open"></i> Files</h5>
-                    <button id="refreshButton" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-arrow-clockwise"></i> Refresh
-                    </button>
+                <div class="card-header d-flex flex-column flex-lg-row gap-3 align-items-start align-items-lg-center justify-content-lg-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0"><i class="bi bi-folder2-open"></i> Files</h5>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="fileSearchInput" placeholder="Filter by name or metadata" aria-label="Search files">
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Sort files">
+                            <button type="button" class="btn btn-outline-secondary" data-sort="name" id="sortByName">Name</button>
+                            <button type="button" class="btn btn-outline-secondary" data-sort="size" id="sortBySize">Size</button>
+                            <button type="button" class="btn btn-outline-secondary" data-sort="modified" id="sortByModified">Modified</button>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterVisibilityDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                Visibility
+                            </button>
+                            <ul class="dropdown-menu" aria-labelledby="filterVisibilityDropdown">
+                                <li><a class="dropdown-item active" href="#" data-visibility="all">All files</a></li>
+                                <li><a class="dropdown-item" href="#" data-visibility="public">Public only</a></li>
+                                <li><a class="dropdown-item" href="#" data-visibility="private">Private only</a></li>
+                            </ul>
+                        </div>
+                        <button id="refreshButton" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body">
                     <div id="fileList" class="file-list">
@@ -157,6 +259,25 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-primary" id="confirmRename">Rename</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="historyModalLabel">File History</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="historyContent" class="list-group">
+                        <!-- History events injected here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>

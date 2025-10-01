@@ -1,0 +1,60 @@
+---
+alwaysApply: true
+description: AWS MCP server usage patterns and best practices
+---
+
+# AWS MCP Server Usage
+
+## Available MCP Servers
+Based on [mcp.json](mdc:mcp.json), you have access to these AWS MCP servers:
+
+### Core AWS Services
+- **awslabs.core-mcp-server**: Core AWS guidance and prompt understanding
+- **awslabs.aws-api-mcp-server**: AWS CLI operations and API calls
+- **awslabs.aws-documentation-mcp-server**: AWS documentation and best practices
+- **awslabs.cdk-mcp-server**: CDK-specific guidance and optimization
+- **awslabs.aws-diagram-mcp-server**: Architecture diagram generation
+- **awslabs_support_mcp_server**: AWS Support case management
+
+## Usage Patterns
+
+### For AWS Best Practices
+```typescript
+// Always check AWS documentation for best practices
+await mcp_awslabs_aws-documentation-mcp-server_read_documentation({
+  url: "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-security-best-practices.html"
+});
+```
+
+### For CDK Optimization
+```typescript
+// Get CDK general guidance
+await mcp_awslabs_cdk-mcp-server_CDKGeneralGuidance();
+
+// Check CDK Nag rules for security
+await mcp_awslabs_cdk-mcp-server_ExplainCDKNagRule({
+  rule_id: "AwsSolutions-IAM4"
+});
+```
+
+### For AWS Operations
+```typescript
+// Execute AWS CLI commands
+await mcp_awslabs_aws-api-mcp-server_call_aws({
+  cli_command: "aws cognito-idp list-user-pools --max-items 10"
+});
+```
+
+## Best Practices
+1. **Always use MCP servers** for AWS-specific operations
+2. **Check documentation** before implementing new features
+3. **Use CDK guidance** for infrastructure optimization
+4. **Leverage support tools** for troubleshooting
+5. **Generate diagrams** for architecture visualization
+
+## Integration Points
+- Use core MCP for AWS expert advice
+- Use API MCP for operational tasks
+- Use documentation MCP for best practices
+- Use CDK MCP for infrastructure optimization
+- Use diagram MCP for architecture visualization

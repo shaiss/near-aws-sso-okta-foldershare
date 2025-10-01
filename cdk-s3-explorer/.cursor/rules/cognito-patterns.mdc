@@ -1,0 +1,65 @@
+---
+globs: *.ts,*.js
+description: Cognito authentication patterns and best practices
+---
+
+# Cognito Authentication Patterns
+
+## User Pool Configuration
+- Disable self-signup for enterprise applications
+- Implement strong password policies
+- Use email-based authentication for simplicity
+- Enable account recovery mechanisms
+
+## Security Features
+- Prevent user enumeration attacks
+- Use proper OAuth scopes
+- Implement proper callback URLs
+- Enable MFA when required
+
+## Identity Pool Integration
+- Use identity pools for AWS service access
+- Implement proper role mapping
+- Use federated identities correctly
+- Handle unauthenticated access appropriately
+
+## Code Patterns
+```typescript
+// Good: Secure user pool configuration
+const userPool = new cognito.UserPool(this, 'UserPool', {
+  userPoolName: 'my-app-users',
+  selfSignUpEnabled: false,
+  signInAliases: { email: true },
+  passwordPolicy: {
+    minLength: 8,
+    requireLowercase: true,
+    requireUppercase: true,
+    requireDigits: true,
+    requireSymbols: false
+  },
+  accountRecovery: cognito.AccountRecovery.EMAIL_ONLY
+});
+
+// Good: Secure user pool client
+const userPoolClient = new cognito.UserPoolClient(this, 'UserPoolClient', {
+  userPool,
+  generateSecret: false,
+  preventUserExistenceErrors: true,
+  oAuth: {
+    flows: { authorizationCodeGrant: true },
+    scopes: [
+      cognito.OAuthScope.OPENID,
+      cognito.OAuthScope.EMAIL,
+      cognito.OAuthScope.PROFILE
+    ],
+    callbackUrls: [`https://${domain}/callback`]
+  }
+});
+```
+
+## Best Practices
+- Use hosted UI for consistent user experience
+- Implement proper token handling
+- Use Cognito domains for branding
+- Monitor authentication events
+- Implement proper session management

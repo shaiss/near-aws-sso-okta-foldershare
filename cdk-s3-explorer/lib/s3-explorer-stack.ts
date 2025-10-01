@@ -34,7 +34,7 @@ export class S3ExplorerStack extends cdk.Stack {
           s3.HttpMethods.DELETE,
           s3.HttpMethods.HEAD
         ],
-        allowedOrigins: ['https://dzt2uly9d2ah2.cloudfront.net'], // Will be updated in deployment
+        allowedOrigins: ['https://example.com'], // Will be updated in deployment script
         allowedHeaders: ['*'],
         exposedHeaders: ['ETag', 'x-amz-version-id'],
         maxAge: 3000
@@ -46,7 +46,7 @@ export class S3ExplorerStack extends cdk.Stack {
       bucketName: `s3-explorer-web-${this.account}-${this.region}`,
       websiteIndexDocument: 'index.html',
       websiteErrorDocument: 'error.html',
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, // Will be overridden for public read
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true
     });
@@ -70,19 +70,39 @@ export class S3ExplorerStack extends cdk.Stack {
       includeManagementEvents: false
     });
 
-    // CloudFront distribution for HTTPS support
+    // Create Origin Access Control for CloudFront to access private S3 data bucket
+    const oac = new cloudfront.CfnOriginAccessControl(this, 'DataBucketOAC', {
+      originAccessControlConfig: {
+        name: 's3-explorer-data-oac',
+        originAccessControlOriginType: 's3',
+        signingBehavior: 'always',
+        signingProtocol: 'sigv4',
+        description: 'Origin Access Control for S3 Explorer data bucket'
+      }
+    });
+
+    // CloudFront distribution for HTTPS support with dual origins
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
       defaultBehavior: {
         origin: new cloudfront_origins.S3StaticWebsiteOrigin(webBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED
       },
-      defaultRootObject: 'index.html',
       errorResponses: [{
         httpStatus: 404,
         responseHttpStatus: 200,
         responsePagePath: '/index.html'
-      }]
+      }],
+      // Add additional behaviors for data files served from S3 data bucket
+      additionalBehaviors: {
+        'files/*': {
+          origin: cloudfront_origins.S3BucketOrigin.withOriginAccessControl(dataBucket, {
+            originAccessControl: cloudfront.S3OriginAccessControl.fromOriginAccessControlId(this, 'DataBucketOACRef', oac.getAtt('Id').toString())
+          }),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED
+        }
+      }
     });
 
     // Cognito User Pool with proper hosted UI configuration
@@ -185,6 +205,8 @@ export class S3ExplorerStack extends cdk.Stack {
       ]
     }));
 
+    // OAC permissions are automatically handled by S3BucketOrigin.withOriginAccessControl()
+
     // Attach role to identity pool
     new cognito.CfnIdentityPoolRoleAttachment(this, 'IdentityPoolRoleAttachment', {
       identityPoolId: identityPool.ref,
@@ -277,6 +299,11 @@ export class S3ExplorerStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'DataBucketName', {
       value: dataBucket.bucketName,
       description: 'S3 bucket for storing uploaded files'
+    });
+
+    new cdk.CfnOutput(this, 'CloudFrontDomainName', {
+      value: distribution.distributionDomainName,
+      description: 'CloudFront distribution domain name for accessing files'
     });
 
     new cdk.CfnOutput(this, 'HostedUIDomain', {

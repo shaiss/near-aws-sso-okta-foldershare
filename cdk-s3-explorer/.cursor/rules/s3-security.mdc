@@ -1,0 +1,59 @@
+---
+globs: *.ts,*.js
+description: S3 security and best practices
+---
+
+# S3 Security Best Practices
+
+## Bucket Configuration
+- Always enable encryption at rest
+- Use versioning for data protection
+- Implement proper lifecycle policies
+- Block public access by default
+
+## Access Control
+- Use IAM policies for fine-grained access
+- Implement bucket policies when needed
+- Use Origin Access Control for CloudFront
+- Enable access logging
+
+## Security Features
+- Use server-side encryption (SSE)
+- Implement proper CORS policies
+- Use bucket notifications for monitoring
+- Enable CloudTrail for audit logging
+
+## Code Patterns
+```typescript
+// Good: Secure S3 bucket configuration
+const dataBucket = new s3.Bucket(this, 'DataBucket', {
+  bucketName: `my-app-data-${this.account}-${this.region}`,
+  versioned: true,
+  encryption: s3.BucketEncryption.S3_MANAGED,
+  blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+  removalPolicy: cdk.RemovalPolicy.RETAIN,
+  lifecycleRules: [{
+    noncurrentVersionExpiration: cdk.Duration.days(30)
+  }],
+  cors: [{
+    allowedMethods: [
+      s3.HttpMethods.GET,
+      s3.HttpMethods.PUT,
+      s3.HttpMethods.POST,
+      s3.HttpMethods.DELETE,
+      s3.HttpMethods.HEAD
+    ],
+    allowedOrigins: ['https://example.com'],
+    allowedHeaders: ['*'],
+    exposedHeaders: ['ETag', 'x-amz-version-id'],
+    maxAge: 3000
+  }]
+});
+```
+
+## Best Practices
+- Use appropriate storage classes
+- Implement proper backup strategies
+- Use S3 Transfer Acceleration when needed
+- Monitor S3 usage and costs
+- Implement proper data retention policies

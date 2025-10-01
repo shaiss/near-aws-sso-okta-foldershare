@@ -1,0 +1,54 @@
+---
+globs: web-app/**/*.js,web-app/**/*.html
+description: Web application patterns and AWS SDK integration
+---
+
+# Web Application Patterns
+
+## AWS SDK Integration
+- Use proper credential management
+- Implement token refresh mechanisms
+- Handle authentication errors gracefully
+- Use proper error handling patterns
+
+## Security Patterns
+```javascript
+// Good: Secure AWS credential configuration
+async configureAWSCredentials() {
+  const idToken = sessionStorage.getItem('idToken');
+  
+  AWS.config.credentials = new AWS.CognitoIdentityCredentials({
+    IdentityPoolId: config.identityPoolId,
+    Logins: {
+      [`cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`]: idToken
+    }
+  });
+  
+  await AWS.config.credentials.getPromise();
+}
+```
+
+## File Operations
+- Implement proper upload progress tracking
+- Use CloudFront URLs for downloads
+- Handle file size limits appropriately
+- Implement proper error handling
+
+## Authentication Flow
+- Use OAuth authorization code flow
+- Implement proper token storage
+- Handle session expiration
+- Use proper logout mechanisms
+
+## Best Practices
+- Use HTTPS for all communications
+- Implement proper CORS handling
+- Use CloudFront for content delivery
+- Monitor client-side errors
+- Implement proper user feedback mechanisms
+
+## Error Handling
+- Provide meaningful error messages
+- Implement retry mechanisms
+- Log errors for debugging
+- Handle network failures gracefully

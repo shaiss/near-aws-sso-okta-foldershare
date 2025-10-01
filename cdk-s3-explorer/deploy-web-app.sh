@@ -50,6 +50,12 @@ COGNITO_DOMAIN=$(aws cloudformation describe-stacks \
     --query 'Stacks[0].Outputs[?OutputKey==`HostedUIDomain`].OutputValue' \
     --output text)
 
+CLOUDFRONT_DOMAIN_NAME=$(aws cloudformation describe-stacks \
+    --stack-name $STACK_NAME \
+    --profile $PROFILE \
+    --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDomainName`].OutputValue' \
+    --output text)
+
 WEB_BUCKET_NAME=$(aws s3api list-buckets \
     --profile $PROFILE \
     --query "Buckets[?starts_with(Name, 's3-explorer-web-')].Name" \
@@ -74,6 +80,7 @@ sed -i.bak "s|YOUR_USER_POOL_CLIENT_ID|$USER_POOL_CLIENT_ID|g" $TEMP_DIR/app.js
 sed -i.bak "s|YOUR_IDENTITY_POOL_ID|$IDENTITY_POOL_ID|g" $TEMP_DIR/app.js
 sed -i.bak "s|YOUR_DATA_BUCKET_NAME|$DATA_BUCKET_NAME|g" $TEMP_DIR/app.js
 sed -i.bak "s|YOUR_COGNITO_DOMAIN|$COGNITO_DOMAIN|g" $TEMP_DIR/app.js
+sed -i.bak "s|YOUR_CLOUDFRONT_DOMAIN_NAME|$CLOUDFRONT_DOMAIN_NAME|g" $TEMP_DIR/app.js
 rm $TEMP_DIR/app.js.bak
 
 # Deploy to S3
@@ -119,7 +126,7 @@ cat > /tmp/cors-config.json << EOF
                 "HEAD"
             ],
             "AllowedOrigins": [
-                "$CLOUDFRONT_URL"
+                "https://$CLOUDFRONT_DOMAIN_NAME"
             ],
             "ExposeHeaders": [
                 "ETag",

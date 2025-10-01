@@ -1,0 +1,50 @@
+---
+globs: *.ts,*.js
+description: CDK development best practices and patterns
+---
+
+# CDK Best Practices
+
+## Code Organization
+- Use meaningful construct IDs and logical names
+- Implement proper TypeScript interfaces for stack props
+- Follow CDK naming conventions (PascalCase for constructs)
+- Use CDK context for environment-specific configurations
+
+## Security Patterns
+- Always use `cdk.RemovalPolicy.RETAIN` for production data
+- Implement proper IAM policies with least privilege
+- Use CDK Nag for security compliance checking
+- Enable CloudTrail for audit logging
+
+## Resource Configuration
+- Use CDK Duration helpers instead of raw numbers
+- Implement proper tagging strategies
+- Use CDK outputs for cross-stack references
+- Leverage CDK constructs over raw CloudFormation
+
+## Performance Optimization
+- Use CDK bundling for Lambda functions
+- Implement proper caching strategies for CloudFront
+- Use CDK asset optimization features
+- Minimize cold starts with proper Lambda configuration
+
+## Example Patterns
+```typescript
+// Good: Proper construct configuration
+const bucket = new s3.Bucket(this, 'DataBucket', {
+  bucketName: `my-app-data-${this.account}-${this.region}`,
+  versioned: true,
+  encryption: s3.BucketEncryption.S3_MANAGED,
+  blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+  removalPolicy: cdk.RemovalPolicy.RETAIN
+});
+
+// Good: Proper IAM role with least privilege
+const role = new iam.Role(this, 'MyRole', {
+  assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
+  managedPolicies: [
+    iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')
+  ]
+});
+```
